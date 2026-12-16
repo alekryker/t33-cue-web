@@ -156,12 +156,17 @@ export function hooks(B, v, p, w) {
   const ct = all.length ? qt(all, .92) : 1, et = qt(E, .85) - 5, on = Math.max(0, E.findIndex((x) => x > et)), avg = (a, i, j) => mean(a.slice(Math.max(0, i), Math.max(1, Math.min(n, j))));
   const start = (a, t, u) => { for (let k = 0; k < n - 2; k++) if (a[k] > t && (a[k] + a[k + 1]) / 2 > u) return k; return 0; }, fv = Math.max(0, range((k) => k).find((k) => k < n - 1 && (V[k] + V[k + 1]) / 2 > .55) ?? 0), e50 = qt(E, .5), low = range((k) => avg4(k, q + 12)), mod = range((k) => avg4(k, q + 16));
   const nv = (A, k, W) => { if (!k) return 0; const D = A[0].length; let s = 0; for (let d = 0; d < D; d++) { let x = 0, y = 0, i = 0, j = 0; for (let t = k; t < Math.min(n, k + W); t++, i++) x += A[t][d]; for (let t = Math.max(0, k - W); t < k; t++, j++) y += A[t][d]; s += (x / i - y / j) ** 2; } return Math.sqrt(s); };
-  const s = []; for (let k = 0; k < n - 3; k++) {
+  const s = [], rows = []; for (let k = 0; k < n - 3; k++) {
     const r = R[k], later = r.slice(k + 1).filter((x) => x > ct).length, ear = r.slice(0, k).filter((x) => x > ct).length, m8 = (x) => +(((x % 8) + 8) % 8 === 0);
-    s.push(dot([nv(b0, k, 1), nv(b0, k, 2), nv(b0, k, 4), nv(b0, k, 8), nv(ch, k, 2), nv(ch, k, 4), nv(ch, k, 8), avg(E, k, k + 8) - e50, k ? avg(E, k, k + 8) - avg(E, k - 4, k) : 0, avg(V, k, k + 4), k ? avg(V, k, k + 4) - avg(V, k - 2, k) : 0, Math.max(...r), Math.min(later, 6), Math.min(ear, 6), +(ear === 0), Math.log1p(k), k / n, (k / n) ** 2, +(k % 4 === 0), +(k % 8 === 0), m8(k - on), m8(k - fv), +(((k - fv) % 4) === 0), +(k === fv), +(k < fv - 1), avg(low, k, k + 4), +(Math.abs(k - fv) <= 1), +(k - fv >= 8 && k - fv <= 10), +(k - fv >= 16 && k - fv <= 17), avg(mod, k, k + 8)], w));
+    rows.push([nv(b0, k, 1), nv(b0, k, 2), nv(b0, k, 4), nv(b0, k, 8), nv(ch, k, 2), nv(ch, k, 4), nv(ch, k, 8), avg(E, k, k + 8) - e50, k ? avg(E, k, k + 8) - avg(E, k - 4, k) : 0, avg(V, k, k + 4), k ? avg(V, k, k + 4) - avg(V, k - 2, k) : 0, Math.max(...r), Math.min(later, 6), Math.min(ear, 6), +(ear === 0), Math.log1p(k), k / n, (k / n) ** 2, +(k % 4 === 0), +(k % 8 === 0), m8(k - on), m8(k - fv), +(((k - fv) % 4) === 0), +(k === fv), +(k < fv - 1), avg(low, k, k + 4), +(Math.abs(k - fv) <= 1), +(k - fv >= 8 && k - fv <= 10), +(k - fv >= 16 && k - fv <= 17), avg(mod, k, k + 8)]); s.push(dot(rows[k], w));
   }
   const pr = soft(s), list = []; for (const k of pr.map((_, i) => i).sort((x, y) => pr[y] - pr[x])) { if (list.every((x) => Math.abs(x.bar - k) > 1)) list.push({ bar: k, p: pr[k] }); if (list.length === 4) break; }
-  return { n, V, E, on, first: start(V, .6, .6), list };
+  return { n, V, E, on, first: start(V, .6, .6), list, rows, s, fv };
+}
+
+/** Evidence for leaving the song at each bar, learned from where the DJ's own exit cues sit. */
+export function exitRows({ rows, s, fv, n }, bpm) {
+  const m = Math.max(...s); return rows.map((x, k) => { const f = k - fv, q = (j) => j >= 0 && j < s.length ? Math.max(-8, s[j] - m) : -8; return [...x, f / 16, (f / 16) ** 2, +(f % 16 === 0), ...[8, 16, 24, 32, 40, 48, 56, 64].map((v) => +(f === v)), k * 240 / bpm / 60, (k * 240 / bpm / 60) ** 2, q(k), q(k - 8), q(k - 16), Math.max(...[...Array(24).keys()].map((i) => q(k - 4 - i))), (n - k) / 16, +(n - k < 8)]; });
 }
 
 export function analyse(L, R, W, progress = () => {}) {
@@ -169,5 +174,6 @@ export function analyse(L, R, W, progress = () => {}) {
   const B = beatFeatures(F, g); if (B.length < 64) throw new Error("SHORT");
   const d = downbeat(B, W.down), v = vocals(B, W.vocal, W.vocalBias); progress(.95);
   const h = hooks(B, v, d.offset, W.hook);
-  return { bpm: g.bpm, phase: g.phase - .011, offset: d.offset, gridConf: g.conf, downConf: d.conf, steady: g.steady, vocal: v, hooks: h.list, firstVocal: h.first, firstSound: h.on ?? 0, bars: h.n };
+  const exits = []; if (h.rows) { const pr = soft(exitRows(h, g.bpm).map((x) => dot(x, W.exit))); for (const k of pr.map((_, i) => i).sort((x, y) => pr[y] - pr[x])) { if (k >= h.first + 8 && exits.every((x) => Math.abs(x.bar - k) > 1)) exits.push({ bar: k, p: pr[k] }); if (exits.length === 6) break; } }
+  return { exits, bpm: g.bpm, phase: g.phase - .011, offset: d.offset, gridConf: g.conf, downConf: d.conf, steady: g.steady, vocal: v, hooks: h.list, firstVocal: h.first, firstSound: h.on ?? 0, bars: h.n };
 }
