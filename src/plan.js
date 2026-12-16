@@ -1,5 +1,7 @@
 // Cue rules: 4 bars in, first hook, 4 bars out. Pure functions.
 export const PADS = [["A", "4 BAR IN", "#00cc5a"], ["B", "VOCAL START", "#3d7bff"], ["C", "PRE-HOOK", "#e6cf1f"], ["D", "HOOK 1", "#a04dff"], ["E", "HOOK END", "#ff3ea5"], ["F", "4 BAR OUT", "#ff3b3b"], ["G", "END MIX", "#ff9a26"], ["H", "FREE", "#22cfd6"]];
+/** Colours written into files: the ones Serato itself offers, as in the Mac app. */
+export const FILE_COLOR = [0x00cc00, 0x0044cc, 0xcccc00, 0x8800cc, 0xcc0088, 0xcc0000, 0xcc8800, 0x00cccc];
 export const barTime = (g, k) => g.phase + (g.offset + 4 * k) * 60 / g.bpm;
 /** A bar number from the analysis, expressed on a grid the user may have corrected since. */
 export const onGrid = (a, g, k) => Math.max(0, Math.round((barTime(a, k) - barTime(g, 0)) * g.bpm / 240));

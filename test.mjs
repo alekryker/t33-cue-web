@@ -10,3 +10,10 @@ const W = JSON.parse(fs.readFileSync(new URL("./src/weights.json", import.meta.u
 for (let k = 0; .2 + k * p < 90; k++) for (let i = 0, o = Math.round((.2 + k * p) * SR); i < 3000 && o + i < n; i++) { const t = i / SR; L[o + i] += k % 2 ? .4 * (Math.random() * 2 - 1) * Math.exp(-t * 40) : .8 * Math.sin(2 * Math.PI * 55 * t) * Math.exp(-t * 18); }
 const r = analyse(L, L.slice(), W), e = (r.phase - .2) / p; assert.ok(Math.abs(r.bpm - 93) < .05, `bpm ${r.bpm}`); assert.ok(Math.abs(e - Math.round(e)) * p < .02, `phase off by ${e}`); assert.ok(r.hooks.length && r.vocal.every((v) => v >= 0 && v <= 1));
 console.log("ok");
+// ---- cues inside MP3 files
+import { payload, read, write } from "./src/mp3cues.js";
+const audio = Uint8Array.from({ length: 5000 }, (_, i) => i % 251), want = [{ index: 0, time: 1.5, color: 0xcc00, name: "IN" }, { index: 7, time: 200.123, color: 0xcccc, name: "ฮุก" }], plain = write(audio, want);
+assert.deepEqual(read(plain).map(({ index, ms, color, name }) => ({ index, ms, color, name })), [{ index: 0, ms: 1500, color: 0xcc00, name: "IN" }, { index: 7, ms: 200123, color: 0xcccc, name: "ฮุก" }]);
+assert.deepEqual(plain.slice(...payload(plain)), audio); assert.deepEqual(write(plain, read(plain)), plain, "saving twice changes nothing"); assert.equal(read(write(plain, [])).length, 0);
+const v22 = plain.slice(); v22[3] = 2; assert.throws(() => write(v22, want), /TAG/); const broken = plain.slice(); broken[new TextDecoder("latin1").decode(broken).indexOf("Serato Markers2") + 16] = 9; assert.throws(() => write(broken, want), /CUES/);
+console.log("cues ok");
